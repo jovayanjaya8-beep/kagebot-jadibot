@@ -1,0 +1,20 @@
+FROM node:22-slim
+ENV PUPPETEER_SKIP_DOWNLOAD=true NODE_ENV=production
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git ffmpeg imagemagick webp python3 make g++ ca-certificates curl unzip \
+    libcairo2 libpango-1.0-0 libpangocairo-1.0-0 libjpeg62-turbo libgif7 librsvg2-2 \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+ARG APP_PARTS="1ARLI6PkE16RwWBtuzZ-91Q4_b_oLP-ap 1VPEwRuvpwJNYuZ0YNppEHl5gK1aB8f92 1BJv7g6pWJ0MXK3kjhm-aj_2YWqNVOz1a 1_HOuCeBIWP32jvMSyIfTkZI_QVzk5drW 1DTrb9PSGVzvyInwiEqGE-FpvmLWT0EFm 1DD7KJc_0C-sfWvXo8jF1KsLfcQGhsdTo 1I1U9bU8JfWhn8RXW0wP6TWtA69CvxMa8 1x3XcK90bLUI-qiw5aRlecn_QYXfNq8Io 1ulHEVjgL7RduyQUFkAxO6WerfzgQSUy3 1WZavS2ODbXc6Eyd4tLpeG-Ri_fUW3knc"
+ARG APP_SHA256="281b5a2fb90f66b4a7050b2b66062be2b02443ee5651d3c194034b676703b871"
+RUN rm -f /tmp/app.zip; for id in $APP_PARTS; do \
+      curl -fsSL "https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t" >> /tmp/app.zip || exit 1; \
+    done \
+    && echo "$APP_SHA256  /tmp/app.zip" | sha256sum -c - \
+    && unzip -q /tmp/app.zip -d /app \
+    && rm /tmp/app.zip
+RUN node /app/docker/fixdeps.cjs
+RUN npm install --omit=dev --no-audit --no-fund
+RUN sh /app/docker/probe.sh
+EXPOSE 3000
+CMD ["sh", "/app/start.sh"]
